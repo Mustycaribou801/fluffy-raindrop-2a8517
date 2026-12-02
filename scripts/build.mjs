@@ -11,6 +11,10 @@
      index.html                 "Latest Analysis" (3 newest)
      sitemap.xml                existing URLs + every article
 
+   It also regenerates every Victorian 2026 forecast figure
+   (victoria-2026.html and the homepage summary) from
+   data/victoria-2026.csv — see scripts/victoria-forecast.mjs.
+
    You should not need to edit this file to publish an article.
    See PUBLISHING.md.
    ========================================================== */
@@ -20,6 +24,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import matter from "gray-matter";
 import { marked } from "marked";
+import { applyForecast, describe as describeForecast } from "./victoria-forecast.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.resolve(ROOT, process.env.OUT_DIR || "_site");
@@ -39,7 +44,13 @@ const CATEGORIES = [
   "Forecasting",
   "Australian Politics",
   "US Politics",
+  "Opinion",
 ];
+
+// Shown automatically beneath the byline of every article in the Opinion
+// category, before the article text begins.
+const OPINION_DISCLAIMER = "The views expressed in this article are those of the contributing author and do not necessarily reflect the views of Mustycaribou Forecasts or its owner. Opinion articles are independent of the website\u2019s electoral forecasts and statistical analysis.";
+const isOpinion = a => a.category === "Opinion";
 
 // Drafts (`draft: true`) are never built for the live site. On Deploy
 // Previews, branch deploys and local builds they are built with a DRAFT
@@ -53,7 +64,7 @@ const INCLUDE_DRAFTS = process.env.INCLUDE_DRAFTS
 const EXCLUDE = new Set([
   "node_modules", "content", "templates", "scripts",
   "package.json", "package-lock.json", "netlify.toml", "PUBLISHING.md",
-  "db", "netlify", "drizzle.config.ts",
+  "db", "netlify", "drizzle.config.ts", "data",
   path.basename(OUT),
 ]);
 
@@ -207,7 +218,7 @@ function metaLine(a, { withAuthor = true } = {}){
 }
 
 function categoryTag(a){
-  return `<span class="article-category">${escapeHtml(a.category)}</span>${a.draft ? '<span class="article-draft-tag">Draft</span>' : ""}`;
+  return `<span class="article-category${isOpinion(a) ? " article-category--opinion" : ""}">${escapeHtml(a.category)}</span>${a.draft ? '<span class="article-draft-tag">Draft</span>' : ""}`;
 }
 
 function articleCard(a, { variant = "", extraClass = "", headingLevel = 3 } = {}){
@@ -223,6 +234,7 @@ function articleCard(a, { variant = "", extraClass = "", headingLevel = 3 } = {}
           <${h} class="article-card-title"><a href="${a.url}">${escapeHtml(a.title)}</a></${h}>
           <p class="article-card-summary">${escapeHtml(a.description)}</p>
           <p class="article-meta">${metaLine(a)}</p>
+          <a class="article-card-read" href="${a.url}" aria-label="Read article: ${escapeHtml(a.title)}">Read Article &rarr;</a>
         </div>
       </article>`;
 }
@@ -353,6 +365,9 @@ function buildArticlePage(a, all, tpl){
     subtitle: a.subtitle ? `<p class="article-subtitle">${escapeHtml(a.subtitle)}</p>` : "",
     author: escapeHtml(a.author),
     dates,
+    disclaimer: isOpinion(a)
+      ? `<p class="article-opinion-disclaimer">${escapeHtml(OPINION_DISCLAIMER)}</p>`
+      : "",
     heroImage,
     body: a.html,
     sources: sourcesMarkup(a.sources),
@@ -489,6 +504,15 @@ function copySite(){
 
 const articles = loadArticles();
 copySite();
+
+// Victorian forecast: every total, chart and table comes from data/victoria-2026.csv.
+let forecast;
+try {
+  forecast = applyForecast(OUT);
+} catch (err){
+  console.error(`\n✖ Victorian forecast: ${err.message}\n`);
+  process.exit(1);
+}
 fs.mkdirSync(path.join(OUT, "articles"), { recursive: true });
 
 const articleTpl = readTemplate("article.html");
@@ -507,6 +531,7 @@ fs.writeFileSync(indexFile, indexHtml.replace("<!-- LATEST_ANALYSIS -->", latest
 buildSitemap(articles);
 buildFeed(articles);
 
+console.log(describeForecast(forecast));
 const drafts = articles.filter(a => a.draft).length;
 console.log(`Built ${articles.length - drafts} published article(s)${drafts ? ` and ${drafts} draft preview(s)` : ""} [context: ${CONTEXT}] -> ${path.relative(ROOT, OUT) || OUT}`);
 for (const a of articles) console.log(`  ${a.draft ? "draft    " : "published"}  ${a.url}`);
