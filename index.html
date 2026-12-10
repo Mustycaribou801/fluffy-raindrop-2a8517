@@ -41,6 +41,89 @@
   </ul>
 </nav>
 
+<!-- Birthday banner: hidden by default; shown only between
+     2026-12-10 00:00 and 2026-12-12 00:00 Australia/Adelaide (ACDT, UTC+10:30). -->
+<style>
+  .birthday-banner{
+    max-width: var(--max-w);
+    margin: 14px auto 0;
+    padding: 0 24px;
+  }
+  .birthday-banner[hidden]{ display: none; }
+  .birthday-banner-inner{
+    position: relative;
+    overflow: hidden;
+    padding: 14px 18px 14px 20px;
+    border: 1px solid var(--gold-soft);
+    border-left: 3px solid var(--gold);
+    border-radius: 6px;
+    background:
+      radial-gradient(circle at 92% 20%, rgba(208,168,77,0.16), transparent 40%),
+      radial-gradient(circle at 78% 90%, rgba(77,143,200,0.12), transparent 35%),
+      var(--paper-raised);
+  }
+  .birthday-banner-inner::after{
+    /* subtle confetti accent */
+    content: "";
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: 140px;
+    pointer-events: none;
+    background:
+      radial-gradient(circle, var(--gold) 1.5px, transparent 2px) 18px 14px / 34px 30px,
+      radial-gradient(circle, var(--dem) 1.5px, transparent 2px) 4px 26px / 42px 36px,
+      radial-gradient(circle, var(--rep) 1.5px, transparent 2px) 30px 6px / 50px 44px;
+    opacity: 0.35;
+    -webkit-mask-image: linear-gradient(to left, #000, transparent);
+            mask-image: linear-gradient(to left, #000, transparent);
+  }
+  .birthday-banner-title{
+    position: relative;
+    margin: 0 0 4px;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--gold);
+  }
+  .birthday-banner-text{
+    position: relative;
+    margin: 0;
+    max-width: 78ch;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+  }
+  @media (max-width: 560px){
+    .birthday-banner{ padding: 0 16px; margin-top: 10px; }
+    .birthday-banner-inner{ padding: 12px 14px; }
+    .birthday-banner-inner::after{ width: 80px; }
+    .birthday-banner-title{ font-size: 1.05rem; }
+    .birthday-banner-text{ font-size: 0.9rem; }
+  }
+</style>
+<aside class="birthday-banner" id="birthday-banner" aria-label="Birthday message" hidden>
+  <div class="birthday-banner-inner">
+    <p class="birthday-banner-title"><span aria-hidden="true">🎉</span> Happy birthday, Mr Cellaneous!</p>
+    <p class="birthday-banner-text">Thanks for all your efforts on Mustycaribou. You tried your best this year, still waiting for that red wave to hit. Here’s hoping that by your next birthday, you’ll have learned a thing or two from me and gotten a bit better at predicting elections.</p>
+  </div>
+</aside>
+<script>
+  (function(){
+    // Absolute instants: midnight Adelaide time (ACDT, UTC+10:30) at each end.
+    var start = Date.parse("2026-12-10T00:00:00+10:30");
+    var end   = Date.parse("2026-12-12T00:00:00+10:30");
+    var now = Date.now();
+    var banner = document.getElementById("birthday-banner");
+    if (!banner) return;
+    if (now >= start && now < end) {
+      banner.hidden = false;
+      // Hide automatically when the window closes while the page is open.
+      setTimeout(function(){ banner.hidden = true; }, Math.min(end - now, 2147483647));
+    } else {
+      banner.remove();
+    }
+  })();
+</script>
+
 <main>
   <section class="home-hero home-vic vic-feature" aria-labelledby="home-vic-title">
     <div class="wrap home-hero-inner home-vic-inner">
